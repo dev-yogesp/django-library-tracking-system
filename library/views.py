@@ -89,4 +89,4 @@ class LoanViewSet(viewsets.ModelViewSet):
         loan.due_date += timedelta(days=additional_days)
         loan.save()
         loan.refresh_from_db()
-        return Response(loan, status=status.HTTP_202_ACCEPTED)
+        return Response(LoanSerializer(loan).data, status=status.HTTP_202_ACCEPTED)
