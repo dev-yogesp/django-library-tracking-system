@@ -1,14 +1,19 @@
+from datetime import timedelta, datetime
+
+from django.utils import timezone
 from rest_framework import viewsets, status
+from rest_framework.decorators import action
 from rest_framework.response import Response
+
 from .models import Author, Book, Member, Loan
 from .serializers import AuthorSerializer, BookSerializer, MemberSerializer, LoanSerializer
-from rest_framework.decorators import action
-from django.utils import timezone
 from .tasks import send_loan_notification
+
 
 class AuthorViewSet(viewsets.ModelViewSet):
     queryset = Author.objects.all()
     serializer_class = AuthorSerializer
+
 
 class BookViewSet(viewsets.ModelViewSet):
     queryset = Book.objects.all()
@@ -45,10 +50,29 @@ class BookViewSet(viewsets.ModelViewSet):
         book.save()
         return Response({'status': 'Book returned successfully.'}, status=status.HTTP_200_OK)
 
+
 class MemberViewSet(viewsets.ModelViewSet):
     queryset = Member.objects.all()
     serializer_class = MemberSerializer
 
+
 class LoanViewSet(viewsets.ModelViewSet):
     queryset = Loan.objects.all()
     serializer_class = LoanSerializer
+
+    @action(detail=True, methods=['post'])
+    def extend_due_date(self, request, pk=None):
+        additional_days = request.data.get('additional_days')
+        try:
+            additional_days = int(additional_days)
+        except ValueError:
+            return Response({'error': 'Additional days must be a number.'}, status=status.HTTP_400_BAD_REQUEST)
+        loan = self.get_object()
+        # loan is not overdue
+        if loan.due_date < datetime.today().date():
+            return Response({'error': 'Due date already passed'}, status=status.HTTP_400_BAD_REQUEST)
+        # Extend the due date
+        loan.due_date += timedelta(days=additional_days)
+        loan.save()
+        loan.refresh_from_db()
+        return Response(loan, status=status.HTTP_202_ACCEPTED)
