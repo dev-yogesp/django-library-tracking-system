@@ -1,5 +1,7 @@
 from datetime import timedelta, datetime
 
+from django.db.models import Q
+from django.db.models.aggregates import Count
 from django.utils import timezone
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
@@ -56,6 +58,15 @@ class BookViewSet(viewsets.ModelViewSet):
 class MemberViewSet(viewsets.ModelViewSet):
     queryset = Member.objects.all()
     serializer_class = MemberSerializer
+
+    @action(detail=False, methods=['get'], url_path='top-active')
+    def top_active(self, request):
+        result = []
+        top_members = Member.objects.annotate(active_loans=Count('loans'), filter=Q(loans__is_returned=False)).order_by(
+            '-active_loans')[:5]
+        for member in top_members:
+            result.append({"id": member.id, "username": member.user.username, "active_loans": member.active_loans})
+        return Response(result, status=status.HTTP_200_OK)
 
 
 class LoanViewSet(viewsets.ModelViewSet):
