@@ -3,6 +3,7 @@ from datetime import timedelta, datetime
 from django.utils import timezone
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
+from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
 
 from .models import Author, Book, Member, Loan
@@ -16,8 +17,9 @@ class AuthorViewSet(viewsets.ModelViewSet):
 
 
 class BookViewSet(viewsets.ModelViewSet):
-    queryset = Book.objects.all()
+    queryset = Book.objects.select_related("author").all()
     serializer_class = BookSerializer
+    pagination_class = LimitOffsetPagination
 
     @action(detail=True, methods=['post'])
     def loan(self, request, pk=None):
