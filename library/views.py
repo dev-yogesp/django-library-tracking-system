@@ -9,6 +9,7 @@ from rest_framework.pagination import LimitOffsetPagination
 from rest_framework.response import Response
 
 from .models import Author, Book, Member, Loan
+from .pagination import DynamicPageSizePagination
 from .serializers import AuthorSerializer, BookSerializer, MemberSerializer, LoanSerializer
 from .tasks import send_loan_notification
 
@@ -21,7 +22,7 @@ class AuthorViewSet(viewsets.ModelViewSet):
 class BookViewSet(viewsets.ModelViewSet):
     queryset = Book.objects.select_related("author").all()
     serializer_class = BookSerializer
-    pagination_class = LimitOffsetPagination
+    pagination_class = DynamicPageSizePagination
 
     @action(detail=True, methods=['post'])
     def loan(self, request, pk=None):
